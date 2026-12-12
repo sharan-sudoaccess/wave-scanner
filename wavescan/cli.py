@@ -91,7 +91,7 @@ def _non_negative_float(raw: str) -> float:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="wave",
+        prog="wave-scanner",
         description="WAVE v2: evidence-based web vulnerability scanner (authorized testing only).",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")

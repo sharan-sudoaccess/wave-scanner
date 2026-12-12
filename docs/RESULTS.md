@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-12  ·  **WAVE commit:** `2c8397a`  ·  **Python:** 3.12.3
 
-Each row is a **real run of the `wave` CLI** (not a unit test) against a labeled
+Each row is a **real run of the `wave-scanner` CLI** (not a unit test) against a labeled
 target, captured from the JSON report it produced. Every module was run twice:
 once against a deliberately vulnerable endpoint and once against a paired *safe*
 endpoint, so false positives are measured, not assumed.
@@ -74,15 +74,15 @@ in scope):
 
 ```bash
 # Reflected XSS
-wave scan -t "https://LAB.web-security-academy.net/?search=test" \
+wave-scanner scan -t "https://LAB.web-security-academy.net/?search=test" \
   --scope LAB.web-security-academy.net --i-have-authorization -m xss
 
 # Boolean SQL injection
-wave scan -t "https://LAB.web-security-academy.net/filter?category=Gifts" \
+wave-scanner scan -t "https://LAB.web-security-academy.net/filter?category=Gifts" \
   --scope LAB.web-security-academy.net --i-have-authorization -m sqli
 
 # IDOR (needs your authenticated session cookie)
-wave scan -t "https://LAB.web-security-academy.net/my-account?id=wiener" \
+wave-scanner scan -t "https://LAB.web-security-academy.net/my-account?id=wiener" \
   --scope LAB.web-security-academy.net --i-have-authorization -m bac \
   --cookie "session=YOUR_SESSION" --sensitive-pattern 'Your API Key is [0-9a-zA-Z]+'
 ```

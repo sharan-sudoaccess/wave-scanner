@@ -51,12 +51,12 @@ python -m venv .venv && source .venv/bin/activate
 pip install -e .            # or: pip install -r requirements.txt
 ```
 
-This installs the `wave` command. You can also run it as `python -m wavescan`.
+This installs the `wave-scanner` command. You can also run it as `python -m wavescan`.
 
 ```bash
-wave modules               # list the implemented modules
-wave --help                # top-level help
-wave scan --help           # all scan options
+wave-scanner modules       # list the implemented modules
+wave-scanner --help        # top-level help
+wave-scanner scan --help   # all scan options
 ```
 
 ## Usage
@@ -68,15 +68,15 @@ swap in a target you're authorized to test):
 
 ```bash
 # 1) Reflected XSS in a query parameter
-wave scan -t "https://target.example/search?q=test" \
+wave-scanner scan -t "https://target.example/search?q=test" \
   --scope target.example --i-have-authorization -m xss
 
 # 2) Boolean / time-based SQL injection
-wave scan -t "https://target.example/filter?category=Gifts" \
+wave-scanner scan -t "https://target.example/filter?category=Gifts" \
   --scope target.example --i-have-authorization -m sqli
 
 # 3) IDOR / broken access control (two sessions + a sensitive-data signal)
-wave scan -t "https://target.example/account?id=1001" \
+wave-scanner scan -t "https://target.example/account?id=1001" \
   --scope target.example --i-have-authorization -m bac \
   --cookie "session=USER_A" \
   --second-cookie "session=USER_B" \
@@ -97,7 +97,7 @@ HTML, and a summary table is printed to the console. Exit codes: `0` completed,
 | `--rate REQ/S`, `--delay SECONDS` | Throttle requests (the stricter wins). The limit is shared across every session a scan opens. |
 | `--proxy URL` | Route through an intercepting proxy, e.g. `http://127.0.0.1:8080` for Burp. |
 
-See `wave scan --help` for module-specific tuning (`--cmdi-delay`, `--sqli-delay`,
+See `wave-scanner scan --help` for module-specific tuning (`--cmdi-delay`, `--sqli-delay`,
 `--finder-workers`, wordlists, `--bac-control-url`, etc.).
 
 ## How it decides a finding
