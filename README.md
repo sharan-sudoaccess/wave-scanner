@@ -69,9 +69,9 @@ in-process mock server — no external host is contacted by the tests. Lint
 
 ## Demo
 
-A real scan finding a confirmed OS command injection on a local lab target:
+A real `wave-scanner` run detecting a confirmed OS command injection on a local lab target:
 
-![WAVE scanning a lab target and reporting a confirmed critical command-injection finding](docs/demo.png)
+![WAVE scanning a local lab target and reporting a confirmed critical command-injection finding](docs/demo.gif)
 
 ## Install
 
