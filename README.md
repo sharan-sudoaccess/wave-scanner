@@ -46,7 +46,7 @@ A real scan finding a confirmed OS command injection on a local lab target:
 Requires **Python 3.11+** (developed and tested on 3.12).
 
 ```bash
-git clone <your-repo-url> wave && cd wave
+git clone https://github.com/sharan-sudoaccess/wave-scanner.git && cd wave-scanner
 python -m venv .venv && source .venv/bin/activate
 pip install -e .            # or: pip install -r requirements.txt
 ```
