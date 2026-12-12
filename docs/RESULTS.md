@@ -43,11 +43,10 @@ into this repo.
 | False negatives (vulnerable missed) | 0 |
 | False positives (safe endpoint flagged) | 0 |
 | True negatives (safe endpoint clean) | 5 / 5 |
-| **Precision** | **1.00** |
-| **Recall** | **1.00** |
+| **Result** | **No false positives or false negatives across the 5 controlled scenarios** |
 
-Precision = TP / (TP + FP); recall = TP / (TP + FN). On this controlled set both
-are 1.00. See the caveat above for exactly what that does and does not prove.
+No safe endpoint was flagged and no vulnerable endpoint was missed. See the
+caveat above for exactly what this does and does not prove.
 
 All confirmed findings carry a confidence ≥ 0.90; WAVE marks anything below 0.70
 as *needs manual review* rather than asserting it. The regression suite
