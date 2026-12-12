@@ -5,10 +5,23 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "wave-scanner"
 dynamic = ["version"]
-description = "WAVE v2: Web Automation Vulnerability Explorer, an evidence-based web vulnerability scanner for authorized testing"
+description = "WAVE: an evidence-based CLI web-application vulnerability scanner for authorized security testing"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
+authors = [{ name = "Sharan Kumar VR" }]
+keywords = ["security", "web-security", "vulnerability-scanner", "pentesting", "appsec", "xss", "sqli"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security",
+]
 dependencies = [
     "requests>=2.31,<3",
     "urllib3>=2.0,<3",
