@@ -1,20 +1,177 @@
-# WAVE v2 — Web Automation Vulnerability Explorer
+# WAVE — Web Automation Vulnerability Explorer
 
 An evidence-based command-line web-application vulnerability scanner, written in
-Python for **authorized security testing only**.
+Python for **authorized security testing only**. You point it at specific URLs
+you're allowed to test; it probes them and reports a vulnerability **only when it
+observes proof** — never from a status code alone.
 
-WAVE is built around one principle: **every finding must be backed by evidence
-that was actually observed**, not inferred from a status code. Each module
-establishes a baseline, sends a probe, and reports a vulnerability only when the
-response differs from that baseline in a way that matches the vulnerability's
-signature — and it says so, with the exact proof and reproduction steps.
+> A learning/portfolio project by an offensive-security student. It is
+> deliberately honest about what it does and does **not** do, and it is **not** a
+> replacement for mature tools like Burp Suite, OWASP ZAP, sqlmap or Nuclei.
 
-> This is a learning/portfolio project by an offensive-security student. It is
-> deliberately honest about what it does and does **not** do — see
-> [Limitations](#limitations). It is not a replacement for mature tools like
-> Burp Suite, OWASP ZAP, sqlmap or Nuclei.
+## Status
 
-## Attribution and external tools
+**Implemented and verified** (real `wave` CLI runs, 1.00 precision / 1.00 recall
+on a controlled labeled target — see [`docs/RESULTS.md`](docs/RESULTS.md); read
+its caveat about what that does and doesn't prove):
+
+| Module | Class | Verified |
+|--------|-------|----------|
+| `xss` | Reflected & stored XSS | ✅ |
+| `sqli` | SQL injection (boolean + time-based) | ✅ |
+| `bac` | Broken Access Control / IDOR | ✅ |
+| `cmdi` | OS command injection (benign probes) | ✅ |
+| `misconfig` | Security misconfiguration | ✅ |
+| `finder` | Subdomain & endpoint discovery | ✅ (utility) |
+
+**Stubs, not implemented** (clean placeholders, hidden from the menu, never
+faked): `ssrf`, `nosqli`.
+
+**Not production-grade.** No crawling, no DOM-XSS, no `UNION`/error-based SQLi
+extraction, no login-flow handling, and the accuracy numbers are from controlled
+targets, not the live internet. See [Limitations](#limitations). A full
+adversarial self-review is in [`docs/REVIEW.md`](docs/REVIEW.md).
+
+Backed by a **122-test** suite (`pytest`) that runs entirely against a local
+in-process mock server — no external host is contacted by the tests. Lint
+(`ruff`) and types (`mypy`) are clean.
+
+## Demo
+
+A real scan finding a confirmed OS command injection on a local lab target:
+
+![WAVE scanning a lab target and reporting a confirmed critical command-injection finding](docs/demo.png)
+
+## Install
+
+Requires **Python 3.11+** (developed and tested on 3.12).
+
+```bash
+git clone <your-repo-url> wave && cd wave
+python -m venv .venv && source .venv/bin/activate
+pip install -e .            # or: pip install -r requirements.txt
+```
+
+This installs the `wave` command. You can also run it as `python -m wavescan`.
+
+```bash
+wave modules               # list the implemented modules
+wave --help                # top-level help
+wave scan --help           # all scan options
+```
+
+## Usage
+
+`--scope` (an allowlist) and `--i-have-authorization` are **mandatory** on every
+scan. These are the exact invocation patterns verified in
+[`docs/RESULTS.md`](docs/RESULTS.md) (shown here against a placeholder host —
+swap in a target you're authorized to test):
+
+```bash
+# 1) Reflected XSS in a query parameter
+wave scan -t "https://target.example/search?q=test" \
+  --scope target.example --i-have-authorization -m xss
+
+# 2) Boolean / time-based SQL injection
+wave scan -t "https://target.example/filter?category=Gifts" \
+  --scope target.example --i-have-authorization -m sqli
+
+# 3) IDOR / broken access control (two sessions + a sensitive-data signal)
+wave scan -t "https://target.example/account?id=1001" \
+  --scope target.example --i-have-authorization -m bac \
+  --cookie "session=USER_A" \
+  --second-cookie "session=USER_B" \
+  --sensitive-pattern '[\w.+-]+@target\.example'
+```
+
+Reports are written to `./wave-output/` (git-ignored) as timestamped JSON and
+HTML, and a summary table is printed to the console. Exit codes: `0` completed,
+`2` refused / bad usage (nothing was sent), `3` runtime error.
+
+### Scope and safety flags
+
+| Flag | Meaning |
+|------|---------|
+| `--scope ENTRY` | **Required, repeatable.** Allowlist: `example.com`, `*.example.com`, `10.0.0.5`, `10.0.0.0/24`. A bare host matches that host only — subdomains need a wildcard. Any request (including redirects) to a host not in scope is refused. |
+| `--i-have-authorization` | **Required.** Confirms you have written permission to test every in-scope target. |
+| `--allow-private` | Permit targets that resolve to private/loopback/link-local addresses (labs only). Without it, those are refused — including cloud metadata (`169.254.169.254`). |
+| `--rate REQ/S`, `--delay SECONDS` | Throttle requests (the stricter wins). The limit is shared across every session a scan opens. |
+| `--proxy URL` | Route through an intercepting proxy, e.g. `http://127.0.0.1:8080` for Burp. |
+
+See `wave scan --help` for module-specific tuning (`--cmdi-delay`, `--sqli-delay`,
+`--finder-workers`, wordlists, `--bac-control-url`, etc.).
+
+## How it decides a finding
+
+WAVE is built on one idea: a finding must be a **difference from normal that
+matches a vulnerability's signature**, confirmed before it is reported. Every
+detection module first captures a *baseline* of the target's normal response —
+its status, length, body, and timing. It then sends a crafted probe and compares
+the response to that baseline: XSS is reported only when a random marker's bare
+metacharacters survive **unencoded** in an executable HTML context; SQL injection
+only when a true/false condition pair flips the page the way a real injection
+would (or a conditional `SLEEP` measurably delays it), never from an error
+string; command injection only when a benign server-side calculation appears in
+the output or a `sleep` creates a timing differential; and IDOR/BAC only when a
+**less-privileged second session** retrieves the same sensitive, object-specific
+data the authorized one did. Each finding carries a confidence in `[0, 1]`;
+anything below `0.7` is reported as *needs manual review* rather than asserted.
+This is why v1's bug — "any HTTP 200 is an IDOR" — is structurally impossible
+here, and there are regression tests that prove a plain 200 does not fire.
+
+## Authorized use
+
+**Scanning systems without the owner's explicit permission is illegal in most
+jurisdictions.** Use WAVE **only** against targets you own or have **written
+authorization** to test, and only within the scope of that authorization.
+
+WAVE enforces this in the tool itself:
+
+- **`--scope` is required** — an allowlist of hosts/CIDRs. Any request to a host
+  not in scope is refused, including redirects to an out-of-scope host.
+- **`--i-have-authorization` is required** — the scan will not run without it,
+  and it prints the authorized-use disclaimer on every run.
+- Private/loopback/link-local targets (including the cloud metadata address) are
+  refused unless you explicitly pass `--allow-private` for a lab you own.
+- Probes are **benign** by default: no destructive payloads, reverse shells, or
+  data exfiltration.
+
+The authors accept no liability for misuse. You are solely responsible for how
+you use this tool.
+
+## Limitations
+
+This is a focused educational tool. It is **not production-grade**, and in
+particular:
+
+- **Accuracy numbers are from controlled targets.** 1.00/1.00 in
+  [`docs/RESULTS.md`](docs/RESULTS.md) means the detection logic is correct and
+  false-positive-free *on the cases it was designed for*. It is **not** a measure
+  of real-world precision/recall on arbitrary live sites.
+- **No crawling.** You point it at specific URLs (with their parameters); it does
+  not spider a site or parse forms to discover inputs automatically.
+- **XSS** confirms *reflection in an executable context*, not actual script
+  execution in a browser, and does not cover DOM-based XSS (it inspects server
+  responses, not client-side JS). The context classifier is a heuristic, not a
+  full HTML parser. Stored detection only checks same-URL persistence.
+- **SQLi** does boolean and time-based detection only — no `UNION`/error-based
+  extraction, no data dumping, no DBMS fingerprinting.
+- **Command injection** uses benign `sleep`/arithmetic probes. The Windows `ping`
+  delay payload will stall (until timeout) if sent to a *nix host; the `sleep`
+  payloads are tried first.
+- **BAC/IDOR** needs operator-supplied credentials and a sensitive-data regex;
+  detection quality depends on that regex. It tests horizontal IDOR with a second
+  supplied session rather than enumerating object IDs on its own.
+- **Scope/DNS.** The scope check and the actual connection perform separate DNS
+  lookups, so a hostile resolver could in principle answer differently the second
+  time (DNS rebinding). Mitigated in practice because targets are, by definition,
+  systems you are authorized to test.
+- **No authentication handling** beyond static cookies/headers — no login flows,
+  CSRF-token refresh, or session renewal.
+- Findings are **signals for a human to verify**, not proof of exploitability.
+  Always confirm manually before reporting to a third party.
+
+## Third-party credits and licenses
 
 **WAVE vendors no third-party security tools and copies no one else's source.**
 It integrates no external scanner. Its only runtime dependencies are two
@@ -25,155 +182,9 @@ well-known HTTP libraries, used as libraries and credited here:
 | [`requests`](https://pypi.org/project/requests/) | HTTP client | Apache-2.0 |
 | [`urllib3`](https://pypi.org/project/urllib3/) | HTTP transport / retries | MIT |
 
-WAVE itself is MIT-licensed (see [`LICENSE`](LICENSE)).
+Development-only tools (not shipped at runtime): [`pytest`](https://pypi.org/project/pytest/)
+(MIT), [`ruff`](https://pypi.org/project/ruff/) (MIT), [`mypy`](https://pypi.org/project/mypy/) (MIT).
 
-## What it detects
+## License
 
-| Module | Class | How it confirms (never on status code alone) |
-|--------|-------|-----------------------------------------------|
-| `xss` | Reflected & stored XSS | Injects a random marker + bare metacharacters, finds the exact reflection, classifies its HTML context, and reports only when a context-breaking character survives **unencoded**. |
-| `sqli` | SQL injection | Boolean differential (`AND 1=1` vs `AND 1=2`, true≈baseline & false≠true, relative to page noise) and time-based `SLEEP`/`pg_sleep`/`WAITFOR` differential. No error-string matching. |
-| `bac` | Broken Access Control / IDOR | Two sessions (authorized vs. a second user **or** unauthenticated). Reports only when the less-privileged session retrieves the **same object-specific data** a configurable `--sensitive-pattern` identifies. |
-| `cmdi` | OS command injection | Server-side **arithmetic** output (`$((p*q))` → the computed product) and a two-delay **timing differential** (`sleep`). Benign probes only. |
-| `finder` | Subdomain & endpoint discovery | Subdomains confirmed by DNS resolution **through the scope policy**; endpoints confirmed against a **soft-404 baseline**. Concurrent, deduplicated. |
-| `misconfig` | Security misconfiguration | Missing/weak security headers, insecure cookies, permissive CORS, directory listing, and exposed files (`.git/config`, `.env`, …) confirmed by **content signature**, not a 200. |
-
-Planned but **not implemented** (clean stubs, hidden from the menu, never faked):
-`ssrf`, `nosqli`.
-
-## Install
-
-Requires **Python 3.11+**.
-
-```bash
-git clone <your-repo-url> wave && cd wave
-python -m venv .venv && source .venv/bin/activate
-pip install -e .            # or: pip install -r requirements.txt
-```
-
-This installs the `wave` command. You can also run it as `python -m wavescan`.
-
-## Usage
-
-```bash
-# List the implemented modules
-wave modules
-
-# Scan a single target. --scope and --i-have-authorization are mandatory.
-wave scan \
-  -t "https://app.example.com/search?q=test" \
-  --scope example.com --scope "*.example.com" \
-  --i-have-authorization
-```
-
-Reports are written to `./wave-output/` (git-ignored) as timestamped JSON and
-HTML files, and a coloured summary table is printed to the console.
-
-### Scope and safety flags (required / important)
-
-| Flag | Meaning |
-|------|---------|
-| `--scope ENTRY` | **Required, repeatable.** Allowlist: `example.com`, `*.example.com`, `10.0.0.5`, `10.0.0.0/24`. A bare host matches that host only — subdomains need a wildcard. Any request (including redirects) to a host not in scope is refused. |
-| `--i-have-authorization` | **Required.** Confirms you have written permission to test every in-scope target. |
-| `--allow-private` | Permit targets that resolve to private/loopback/link-local addresses (labs only). Without it, those are refused — including cloud metadata (`169.254.169.254`). |
-| `--rate REQ/S`, `--delay SECONDS` | Throttle requests (the stricter wins). The limit is shared across every session a scan opens. |
-| `--proxy URL` | Route through an intercepting proxy, e.g. `http://127.0.0.1:8080` for Burp. |
-
-### Module-specific options
-
-```bash
-# Pick modules
-wave scan ... -m xss,sqli,misconfig
-
-# Authenticated scan (primary session)
-wave scan ... --cookie 'session=abc123' --header 'Authorization: Bearer <token>'
-
-# Broken Access Control — needs a sensitive-data signal to run at all
-wave scan ... \
-  --sensitive-pattern '[\w.+-]+@example\.com' \
-  --second-cookie 'session=other-user'        # omit for an unauthenticated test
-  # --bac-control-url https://app.example.com/ # optional: excludes boilerplate
-
-# Tuning
-wave scan ... --cmdi-delay 5 --sqli-delay 5 --finder-workers 10 \
-             --path-wordlist paths.txt --subdomain-wordlist subs.txt
-```
-
-Exit codes: `0` scan completed, `2` refused / bad usage (nothing was sent),
-`3` runtime error.
-
-## How accuracy is enforced
-
-- **Baseline first.** Every detection module captures the normal response
-  (status, length, body, timing) before probing.
-- **Differential, not absolute.** A finding requires the probe response to
-  differ from the baseline in a way that matches the vulnerability — never a
-  status code by itself. (v1's bug — "any HTTP 200 is an IDOR" — is structurally
-  impossible here; the BAC module requires matching sensitive content across two
-  sessions, and there are regression tests that prove a plain 200 does not fire.)
-- **Confidence + manual review.** Each finding carries a confidence in `[0, 1]`.
-  Below `0.7` it is reported as *needs manual review* rather than asserted.
-- **Deduplication.** Findings are keyed by (class, method, endpoint, parameter),
-  so ten payloads hitting one bug collapse into a single finding with a stable id.
-- **Safe reports.** The HTML report escapes every captured value, so an XSS
-  payload in a finding can never execute when the report is opened.
-
-## Development
-
-```bash
-pip install -e '.[dev]'
-pytest                 # full suite (includes real time-delay tests, ~1 min)
-pytest -m "not slow"   # fast subset (skips the timing tests)
-```
-
-Tests run entirely against a local in-process mock HTTP server — **no external
-network target is ever contacted.**
-
-Project layout:
-
-```
-wavescan/
-  core/        http client, config, scope enforcement, logging, evidence model, baseline, compare
-  modules/     one scanner per vuln class (subclasses of BaseModule) + registry
-  reporting/   JSON, HTML and console report generators
-  cli.py       argparse entrypoint
-tests/         pytest suite + mock HTTP server
-```
-
-## Limitations
-
-This is a focused educational tool. It is **not production-grade**, and in
-particular:
-
-- **Authorized use only.** WAVE has no feature to hide traffic or evade
-  detection, and makes no attempt to be stealthy or fast at scale.
-- **No crawling.** You point it at specific URLs (with their parameters); it
-  does not spider a site or parse forms to discover inputs automatically.
-- **XSS** confirms *reflection in an executable context*, not actual script
-  execution in a browser. It does not cover DOM-based XSS (it inspects server
-  responses, not client-side JS). The context classifier is a heuristic, not a
-  full HTML parser. Stored detection only checks same-URL persistence.
-- **SQLi** does boolean and time-based detection only — no `UNION`/error-based
-  extraction, and it does not dump data or fingerprint the DBMS.
-- **Command injection** uses benign `sleep`/arithmetic probes. The Windows
-  `ping` delay payload will stall (until timeout) if sent to a *nix host; the
-  `sleep` payloads are tried first.
-- **BAC/IDOR** needs operator-supplied credentials and a sensitive-data regex;
-  detection quality depends on that regex. It does not enumerate object IDs on
-  its own — horizontal IDOR is tested with a second supplied session.
-- **Scope/DNS.** The scope check and the actual connection perform separate DNS
-  lookups, so a hostile resolver could in principle answer differently the
-  second time (DNS rebinding). Mitigated in practice because targets are, by
-  definition, systems you are authorized to test.
-- **No authentication handling** beyond static cookies/headers — no login flows,
-  CSRF-token refresh, or session renewal.
-- Findings are **signals for a human to verify**, not proof of exploitability.
-  Always confirm manually before reporting to a third party.
-
-## Authorized-use disclaimer
-
-Scanning systems without the owner's explicit permission is illegal in most
-jurisdictions. Use WAVE **only** against targets you own or have **written
-authorization** to test, and only within the scope of that authorization. The
-authors accept no liability for misuse. You are solely responsible for how you
-use this tool.
+MIT © Sharan Kumar VR — see [`LICENSE`](LICENSE).
