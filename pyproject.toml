@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wave-scanner"
+dynamic = ["version"]
+description = "WAVE v2: Web Automation Vulnerability Explorer, an evidence-based web vulnerability scanner for authorized testing"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = [
+    "requests>=2.31,<3",
+    "urllib3>=2.0,<3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.8"]
+
+[project.scripts]
+wave = "wavescan.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "wavescan.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["wavescan*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+markers = [
+    "slow: tests that perform real time-delay measurements (run with -m 'not slow' to skip)",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "C4", "ISC", "RUF", "FURB", "PYI"]
+
+[tool.mypy]
+python_version = "3.11"
+warn_unused_ignores = true
+warn_redundant_casts = true
