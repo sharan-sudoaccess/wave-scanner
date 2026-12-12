@@ -18,9 +18,19 @@ env/
 .coverage
 htmlcov/
 
-# Scan output: never commit it
+# Scan output, local databases and logs: never commit them
 wave-output/
 .output/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+logs/
+
+# Local lab/target notes that could leak hostnames (keep these out of the repo)
+targets.txt
+scope.txt
+*.local-targets
 
 # Editors / OS
 .idea/
