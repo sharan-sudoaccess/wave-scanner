@@ -1,13 +1,45 @@
-# WAVE — Web Automation Vulnerability Explorer
+<div align="center">
 
-An evidence-based command-line web-application vulnerability scanner, written in
-Python for **authorized security testing only**. You point it at specific URLs
-you're allowed to test; it probes them and reports a vulnerability **only when it
-observes proof** — never from a status code alone.
+# WAVE
 
-> A learning/portfolio project by an offensive-security student. It is
-> deliberately honest about what it does and does **not** do, and it is **not** a
-> replacement for mature tools like Burp Suite, OWASP ZAP, sqlmap or Nuclei.
+### Web Automation Vulnerability Explorer
+
+An evidence-based CLI web-application vulnerability scanner — for authorized security testing only.
+
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Tests](https://img.shields.io/badge/tests-122%20passing-brightgreen)
+![Lint](https://img.shields.io/badge/lint-ruff-blue)
+![Types](https://img.shields.io/badge/types-mypy-blue)
+![Authorized use only](https://img.shields.io/badge/authorized%20use-only-red)
+
+</div>
+
+> **Evidence-based by design:** WAVE reports a vulnerability only when it observes
+> proof — a signature-matching difference from the target's baseline — never from
+> a status code alone.
+
+## Features
+
+- 🔎 **Evidence-based detection** — a finding needs observed proof, not a status code.
+- 🧩 **Five detection modules** — XSS, SQLi, BAC/IDOR, command injection, misconfiguration.
+- 🛡️ **Safety first** — a scope allowlist and explicit `--i-have-authorization` are enforced on every scan.
+- 📄 **JSON + HTML reports** — every finding carries a confidence score.
+- 🧪 **122-test suite** — runs entirely against a local mock server, no external host contacted.
+- 🧾 **No vendored tools** — no copied source; two well-known HTTP libraries only.
+
+## Contents
+
+- [Features](#features)
+- [Status](#status)
+- [Demo](#demo)
+- [Install](#install)
+- [Usage](#usage)
+- [How it decides a finding](#how-it-decides-a-finding)
+- [Authorized use](#authorized-use)
+- [Limitations](#limitations)
+- [Third-party credits and licenses](#third-party-credits-and-licenses)
+- [License](#license)
 
 ## Status
 
