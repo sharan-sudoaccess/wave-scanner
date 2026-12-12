@@ -11,9 +11,8 @@ observes proof** — never from a status code alone.
 
 ## Status
 
-**Implemented and verified** (real `wave` CLI runs, 1.00 precision / 1.00 recall
-on a controlled labeled target — see [`docs/RESULTS.md`](docs/RESULTS.md); read
-its caveat about what that does and doesn't prove):
+**Implemented and verified** against a controlled labeled target (see
+[`docs/RESULTS.md`](docs/RESULTS.md)); live-internet accuracy not yet measured:
 
 | Module | Class | Verified |
 |--------|-------|----------|
@@ -144,10 +143,11 @@ you use this tool.
 This is a focused educational tool. It is **not production-grade**, and in
 particular:
 
-- **Accuracy numbers are from controlled targets.** 1.00/1.00 in
-  [`docs/RESULTS.md`](docs/RESULTS.md) means the detection logic is correct and
-  false-positive-free *on the cases it was designed for*. It is **not** a measure
-  of real-world precision/recall on arbitrary live sites.
+- **Accuracy is from controlled targets.** The result in
+  [`docs/RESULTS.md`](docs/RESULTS.md) — no false positives or false negatives
+  across the controlled scenarios — means the detection logic is correct *on the
+  cases it was designed for*. It is **not** a measure of real-world
+  precision/recall on arbitrary live sites, which is not yet measured.
 - **No crawling.** You point it at specific URLs (with their parameters); it does
   not spider a site or parse forms to discover inputs automatically.
 - **XSS** confirms *reflection in an executable context*, not actual script
