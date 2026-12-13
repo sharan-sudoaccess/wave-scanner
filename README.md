@@ -74,13 +74,13 @@ in-process mock server — no external host is contacted by the tests. Lint
 
 A real `wave-scanner` run detecting a confirmed OS command injection on a local lab target:
 
-![WAVE scanning a local lab target and reporting a confirmed critical command-injection finding](docs/demo.gif)
+![WAVE scanning a local lab target and reporting a confirmed critical command-injection finding](https://raw.githubusercontent.com/sharan-sudoaccess/wave-scanner/master/docs/demo.gif)
 
 Hidden-parameter discovery (`paramfinder`) against a local lab — a reflected
 parameter confirmed and a behavioral one flagged for review, with no false
 positive on the safe endpoint:
 
-![WAVE paramfinder run discovering hidden callback and debug parameters on a local lab target](docs/paramfinder-demo.gif)
+![WAVE paramfinder run discovering hidden callback and debug parameters on a local lab target](https://raw.githubusercontent.com/sharan-sudoaccess/wave-scanner/master/docs/paramfinder-demo.gif)
 
 ## Install
 
@@ -160,7 +160,7 @@ what it runs, and executes it after you confirm authorization. It only builds an
 runs the real CLI — it installs nothing and adds no behaviour of its own. The
 direct `wave-scanner` commands above remain the primary, documented way to use WAVE.
 
-![WAVE interactive helper menu and guided-scan flow, echoing the equivalent wave-scanner command](docs/start-demo.gif)
+![WAVE interactive helper menu and guided-scan flow, echoing the equivalent wave-scanner command](https://raw.githubusercontent.com/sharan-sudoaccess/wave-scanner/master/docs/start-demo.gif)
 
 ## How it decides a finding
 
