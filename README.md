@@ -160,6 +160,8 @@ what it runs, and executes it after you confirm authorization. It only builds an
 runs the real CLI — it installs nothing and adds no behaviour of its own. The
 direct `wave-scanner` commands above remain the primary, documented way to use WAVE.
 
+![WAVE interactive helper menu and guided-scan flow, echoing the equivalent wave-scanner command](docs/start-demo.gif)
+
 ## How it decides a finding
 
 WAVE is built on one idea: a finding must be a **difference from normal that
