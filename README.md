@@ -76,6 +76,12 @@ A real `wave-scanner` run detecting a confirmed OS command injection on a local 
 
 ![WAVE scanning a local lab target and reporting a confirmed critical command-injection finding](docs/demo.gif)
 
+Hidden-parameter discovery (`paramfinder`) against a local lab — a reflected
+parameter confirmed and a behavioral one flagged for review, with no false
+positive on the safe endpoint:
+
+![WAVE paramfinder run discovering hidden callback and debug parameters on a local lab target](docs/paramfinder-demo.gif)
+
 ## Install
 
 Requires **Python 3.11+** (developed and tested on 3.12).
