@@ -40,6 +40,7 @@ An evidence-based CLI web-application vulnerability scanner — for authorized s
 - [Authorized use](#authorized-use)
 - [Limitations](#limitations)
 - [Third-party credits and licenses](#third-party-credits-and-licenses)
+- [Author](#author)
 - [License](#license)
 
 ## Status
@@ -144,6 +145,14 @@ HTML, and a summary table is printed to the console. Exit codes: `0` completed,
 
 See `wave-scanner scan --help` for module-specific tuning (`--cmdi-delay`, `--sqli-delay`,
 `--finder-workers`, wordlists, `--bac-control-url`, etc.).
+
+### Interactive mode (optional)
+
+If you prefer a guided prompt, run `./start.sh`. It asks for the target, scope and
+modules, **prints the equivalent `wave-scanner` command** so you can see exactly
+what it runs, and executes it after you confirm authorization. It only builds and
+runs the real CLI — it installs nothing and adds no behaviour of its own. The
+direct `wave-scanner` commands above remain the primary, documented way to use WAVE.
 
 ## How it decides a finding
 
