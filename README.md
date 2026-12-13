@@ -86,6 +86,14 @@ positive on the safe endpoint:
 
 Requires **Python 3.11+** (developed and tested on 3.12).
 
+Install from PyPI:
+
+```bash
+pip install wave-scanner
+```
+
+From source (for development):
+
 ```bash
 git clone https://github.com/sharan-sudoaccess/wave-scanner.git && cd wave-scanner
 python -m venv .venv && source .venv/bin/activate
