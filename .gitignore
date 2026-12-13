@@ -38,5 +38,6 @@ scope.txt
 *.swp
 .DS_Store
 
-# Social/demo video asset (not source) — regenerate via scratch tooling
+# Social/demo assets (not source) — regenerate via scratch tooling
 docs/wave-demo.mp4
+docs/wave-thumb.png
