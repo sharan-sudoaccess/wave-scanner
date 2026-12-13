@@ -8,7 +8,7 @@ An evidence-based CLI web-application vulnerability scanner — for authorized s
 
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Tests](https://img.shields.io/badge/tests-122%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-129%20passing-brightgreen)
 ![Lint](https://img.shields.io/badge/lint-ruff-blue)
 ![Types](https://img.shields.io/badge/types-mypy-blue)
 ![Authorized use only](https://img.shields.io/badge/authorized%20use-only-red)
@@ -23,9 +23,10 @@ An evidence-based CLI web-application vulnerability scanner — for authorized s
 
 - 🔎 **Evidence-based detection** — a finding needs observed proof, not a status code.
 - 🧩 **Five detection modules** — XSS, SQLi, BAC/IDOR, command injection, misconfiguration.
+- 🧭 **Attack-surface discovery** — a subdomain/endpoint finder and a hidden-parameter finder (reflection + bucketed response differential), both confirmation-gated so ignored inputs are not reported.
 - 🛡️ **Safety first** — a scope allowlist and explicit `--i-have-authorization` are enforced on every scan.
 - 📄 **JSON + HTML reports** — every finding carries a confidence score.
-- 🧪 **122-test suite** — runs entirely against a local mock server, no external host contacted.
+- 🧪 **129-test suite** — runs entirely against a local mock server, no external host contacted.
 - 🧾 **No vendored tools** — no copied source; two well-known HTTP libraries only.
 
 ## Contents
@@ -54,6 +55,7 @@ An evidence-based CLI web-application vulnerability scanner — for authorized s
 | `cmdi` | OS command injection (benign probes) | ✅ |
 | `misconfig` | Security misconfiguration | ✅ |
 | `finder` | Subdomain & endpoint discovery | ✅ (utility) |
+| `paramfinder` | Hidden-parameter discovery | ✅ (utility) |
 
 **Stubs, not implemented** (clean placeholders, hidden from the menu, never
 faked): `ssrf`, `nosqli`.
@@ -63,7 +65,7 @@ extraction, no login-flow handling, and the accuracy numbers are from controlled
 targets, not the live internet. See [Limitations](#limitations). A full
 adversarial self-review is in [`docs/REVIEW.md`](docs/REVIEW.md).
 
-Backed by a **122-test** suite (`pytest`) that runs entirely against a local
+Backed by a **129-test** suite (`pytest`) that runs entirely against a local
 in-process mock server — no external host is contacted by the tests. Lint
 (`ruff`) and types (`mypy`) are clean.
 
@@ -84,6 +86,12 @@ pip install -e .            # or: pip install -r requirements.txt
 ```
 
 This installs the `wave-scanner` command. You can also run it as `python -m wavescan`.
+
+> **Quick install (optional):** instead of the three steps above you can run
+> `./install.sh`, a small convenience script that does exactly the same thing —
+> checks for Python 3.11+, creates `.venv`, and runs `pip install -e .`. It never
+> uses `sudo` and touches nothing outside the project. The manual steps above
+> remain the primary, supported path.
 
 ```bash
 wave-scanner modules       # list the implemented modules
@@ -113,6 +121,11 @@ wave-scanner scan -t "https://target.example/account?id=1001" \
   --cookie "session=USER_A" \
   --second-cookie "session=USER_B" \
   --sensitive-pattern '[\w.+-]+@target\.example'
+
+# 4) Discover hidden parameters an endpoint accepts (feeds the modules above)
+wave-scanner scan -t "https://target.example/app" \
+  --scope target.example --i-have-authorization -m paramfinder \
+  --param-wordlist params.txt      # optional; a built-in list is used otherwise
 ```
 
 Reports are written to `./wave-output/` (git-ignored) as timestamped JSON and
@@ -216,6 +229,14 @@ well-known HTTP libraries, used as libraries and credited here:
 
 Development-only tools (not shipped at runtime): [`pytest`](https://pypi.org/project/pytest/)
 (MIT), [`ruff`](https://pypi.org/project/ruff/) (MIT), [`mypy`](https://pypi.org/project/mypy/) (MIT).
+
+## Author
+
+**Sharan Kumar VR** — offensive security researcher & bug hunter
+- Portfolio: https://vulnhub.xyz
+- GitHub: https://github.com/sharan-sudoaccess
+- Medium: https://medium.com/@sudoaccess
+- LinkedIn: https://www.linkedin.com/in/sharan-kvr
 
 ## License
 
