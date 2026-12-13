@@ -41,3 +41,6 @@ scope.txt
 # Social/demo assets (not source) — regenerate via scratch tooling
 docs/wave-demo.mp4
 docs/wave-thumb.png
+
+# Portfolio screenshots (not source) — regenerate via scratch tooling
+docs/site-*.png
