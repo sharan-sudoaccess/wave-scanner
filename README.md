@@ -272,3 +272,7 @@ Development-only tools (not shipped at runtime): [`pytest`](https://pypi.org/pro
 ## License
 
 MIT © Sharan Kumar VR — see [`LICENSE`](LICENSE).
+
+## Changelog
+
+Release history: see [`CHANGELOG.md`](CHANGELOG.md).
