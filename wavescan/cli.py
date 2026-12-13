@@ -144,6 +144,8 @@ def build_parser() -> argparse.ArgumentParser:
                        help="newline-delimited subdomain labels (default: built-in list)")
     other.add_argument("--path-wordlist", type=Path, metavar="FILE",
                        help="newline-delimited paths for endpoint discovery (default: built-in list)")
+    other.add_argument("--param-wordlist", type=Path, metavar="FILE",
+                       help="newline-delimited parameter names for hidden-parameter discovery (default: built-in list)")
     scan.add_argument("--insecure", action="store_true", help="do not verify TLS certificates")
     scan.add_argument("-o", "--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR,
                       help=f"report directory (default: ./{DEFAULT_OUTPUT_DIR})")
@@ -195,6 +197,7 @@ def _cmd_scan(args: argparse.Namespace) -> int:
     try:
         subdomains = _read_wordlist(args.subdomain_wordlist)
         paths = _read_wordlist(args.path_wordlist)
+        params = _read_wordlist(args.param_wordlist)
     except OSError as exc:
         _err(f"could not read wordlist: {exc}")
         return EXIT_REFUSED
@@ -233,6 +236,7 @@ def _cmd_scan(args: argparse.Namespace) -> int:
             finder_workers=args.finder_workers,
             subdomain_wordlist=subdomains,
             path_wordlist=paths,
+            param_wordlist=params,
         )
     except (ValueError, OSError) as exc:
         _err(str(exc))

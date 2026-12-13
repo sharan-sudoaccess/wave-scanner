@@ -14,7 +14,7 @@ REGISTRY: dict[str, type[BaseModule]] = {}
 # Order modules run and appear in `wave modules` (priority order from the spec).
 # Decoupled from import order so the side-effect imports below can be sorted.
 # Anything not listed falls to the end, alphabetically.
-_DISPLAY_ORDER = ("xss", "sqli", "bac", "cmdi", "finder", "misconfig", "ssrf", "nosqli")
+_DISPLAY_ORDER = ("xss", "sqli", "bac", "cmdi", "finder", "paramfinder", "misconfig", "ssrf", "nosqli")
 
 
 def register(cls: type[BaseModule]) -> type[BaseModule]:
@@ -35,6 +35,6 @@ def available_modules() -> dict[str, type[BaseModule]]:
 
 
 # Imported for their @register side effect; must follow register()/REGISTRY above.
-from wavescan.modules import bac, cmdi, finder, misconfig, nosqli, sqli, ssrf, xss  # noqa: E402, F401
+from wavescan.modules import bac, cmdi, finder, misconfig, nosqli, paramfinder, sqli, ssrf, xss  # noqa: E402, F401
 
 __all__ = ["REGISTRY", "BaseModule", "Target", "available_modules", "register"]

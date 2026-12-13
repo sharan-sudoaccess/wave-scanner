@@ -70,6 +70,7 @@ class ScanConfig:
     finder_workers: int = 10  # concurrency for the subdomain/endpoint finder
     subdomain_wordlist: tuple[str, ...] = ()  # empty -> module built-in list
     path_wordlist: tuple[str, ...] = ()  # empty -> module built-in list
+    param_wordlist: tuple[str, ...] = ()  # empty -> module built-in list
 
     def __post_init__(self) -> None:
         if self.rate_limit <= 0:
