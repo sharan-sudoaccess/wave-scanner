@@ -1,4 +1,4 @@
-# WAVE v2 — Final Review
+# WAVE — Final Review
 
 Adversarial review of the codebase against the standard a senior security
 engineer or conference reviewer would apply. Every claim below was produced by

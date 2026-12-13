@@ -26,6 +26,10 @@ dependencies = [
     "urllib3>=2.0,<3",
 ]
 
+[project.urls]
+Homepage = "https://vulnhub.xyz"
+Repository = "https://github.com/sharan-sudoaccess/wave-scanner"
+
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.8"]
 
