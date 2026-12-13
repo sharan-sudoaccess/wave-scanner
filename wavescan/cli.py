@@ -263,8 +263,30 @@ def _cmd_scan(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _stdio_is_tty() -> bool:
+    """True only when both stdin and stdout are terminals (safe to prompt)."""
+    try:
+        return sys.stdin.isatty() and sys.stdout.isatty()
+    except (OSError, ValueError):
+        return False
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    argv_list = list(sys.argv[1:] if argv is None else argv)
+
+    # No subcommand on a terminal -> launch the interactive menu. With no
+    # subcommand in a non-interactive context (pipe/CI/script), fall through to
+    # argparse, which prints usage and exits non-zero; it never blocks on input.
+    if not argv_list and _stdio_is_tty():
+        from wavescan.interactive import run_interactive
+
+        try:
+            return run_interactive()
+        except KeyboardInterrupt:
+            _err("interrupted")
+            return EXIT_ERROR
+
+    args = build_parser().parse_args(argv_list)
     try:
         if args.command == "modules":
             return _cmd_modules()

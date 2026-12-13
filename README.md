@@ -162,11 +162,17 @@ See `wave-scanner scan --help` for module-specific tuning (`--cmdi-delay`, `--sq
 
 ### Interactive mode (optional)
 
-If you prefer a guided prompt, run `./start.sh`. It asks for the target, scope and
-modules, **prints the equivalent `wave-scanner` command** so you can see exactly
-what it runs, and executes it after you confirm authorization. It only builds and
-runs the real CLI — it installs nothing and adds no behaviour of its own. The
-direct `wave-scanner` commands above remain the primary, documented way to use WAVE.
+Run `wave-scanner` with **no arguments** in a terminal and it launches a guided
+menu: list modules, run a guided or quick scan, and view reports. A scan built in
+the menu **prints the equivalent `wave-scanner scan …` command first**, then
+requires a scope and a typed `YES` authorization before it runs — it adds no
+behaviour of its own and reuses the exact same scan code path as the command line.
+In a non-interactive context (pipe, CI, cron) `wave-scanner` with no arguments just
+prints usage and exits non-zero, so it never blocks waiting for input.
+
+`./start.sh` still works too — it is now a thin wrapper that simply launches
+`wave-scanner`. The direct `wave-scanner scan …` commands above remain the primary,
+documented interface.
 
 ![WAVE interactive helper menu and guided-scan flow, echoing the equivalent wave-scanner command](https://raw.githubusercontent.com/sharan-sudoaccess/wave-scanner/master/docs/start-demo.gif)
 

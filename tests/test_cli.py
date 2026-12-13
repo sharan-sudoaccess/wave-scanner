@@ -89,3 +89,23 @@ def test_authorized_in_scope_scan_writes_json(mock_server: MockServer, with_echo
 def test_modules_command_lists_implemented(capsys) -> None:
     assert run("modules") == cli.EXIT_OK
     assert "xss" in capsys.readouterr().out
+
+
+def test_bare_invocation_non_tty_errors_without_hanging(
+    monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    # No subcommand in a non-interactive context must print usage and exit
+    # non-zero WITHOUT prompting (a prompt here would hang a pipe/CI run).
+    monkeypatch.setattr(cli, "_stdio_is_tty", lambda: False)
+    with pytest.raises(SystemExit) as exc:
+        cli.main([])
+    assert exc.value.code == cli.EXIT_REFUSED
+    assert "usage:" in capsys.readouterr().err
+
+
+def test_bare_invocation_tty_launches_interactive(monkeypatch: pytest.MonkeyPatch) -> None:
+    # No subcommand on a terminal routes to the interactive menu (stubbed here so
+    # the test never actually blocks on input).
+    monkeypatch.setattr(cli, "_stdio_is_tty", lambda: True)
+    monkeypatch.setattr("wavescan.interactive.run_interactive", lambda: 0)
+    assert cli.main([]) == 0
