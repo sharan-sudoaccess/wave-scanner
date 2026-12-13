@@ -58,6 +58,27 @@ def test_reflected_html_text_fires_confirmed(mock_server: MockServer, run_xss) -
     assert f.details["context"] == Context.HTML_TEXT
 
 
+def test_reflection_in_non_html_response_not_reported(mock_server: MockServer, run_xss) -> None:
+    """FP fix: a raw reflection in a text/plain response is not executable XSS."""
+    mock_server.route("/p", lambda r: MockResponse(
+        body=f"echo: {q(r, 'q')}",
+        headers={"Content-Type": "text/plain; charset=utf-8"},
+    ))
+    assert run_xss(Target(mock_server.url + "/p?q=hello")) == []
+
+
+def test_same_reflection_in_html_response_still_reported(mock_server: MockServer, run_xss) -> None:
+    """Control for the FP fix: the identical reflection in text/html still fires."""
+    mock_server.route("/h", lambda r: MockResponse(
+        body=f"echo: {q(r, 'q')}",
+        headers={"Content-Type": "text/html; charset=utf-8"},
+    ))
+    findings = run_xss(Target(mock_server.url + "/h?q=hello"))
+    assert len(findings) == 1
+    assert findings[0].vuln_class == "xss-reflected"
+    assert findings[0].details["context"] == Context.HTML_TEXT
+
+
 def test_html_encoded_reflection_does_not_fire(mock_server: MockServer, run_xss) -> None:
     """Regression: a properly-encoded reflection is reflected but NOT exploitable."""
     mock_server.route("/s", lambda r: MockResponse(body=f"<p>results for {html.escape(q(r, 'q'))}</p>"))

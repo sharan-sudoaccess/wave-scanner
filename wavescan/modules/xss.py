@@ -23,7 +23,10 @@ exploitable) and needlessly weaponised. This module does neither:
 5. **Score and gate.** Only contexts where a context-breaking character survived
    unencoded become findings. Clear cases are reported confirmed; weaker ones
    (comment, style, quote-only in script) are flagged *needs manual review*
-   rather than asserted.
+   rather than asserted. The whole HTML-context analysis is gated on the
+   response Content-Type being HTML: a reflection in a text/plain or
+   application/json body is not parsed as markup by a browser, so it is never
+   reported as an HTML-context finding.
 6. **Stored.** After injecting, re-request the clean target URL. If the random
    marker persists there unencoded, the input was stored and rendered server
    side — reported as stored XSS. (Limitation: only same-URL persistence is
@@ -44,7 +47,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from wavescan.core.baseline import capture_baseline
 from wavescan.core.config import ScanConfig
 from wavescan.core.evidence import Finding, Severity
-from wavescan.core.http import RequestFailed
+from wavescan.core.http import HttpResponse, RequestFailed
 from wavescan.modules import Target, register
 from wavescan.modules.base import BaseModule, Location, inject_parameter, testable_parameters
 
@@ -52,6 +55,22 @@ from wavescan.modules.base import BaseModule, Location, inject_parameter, testab
 # characters whose survival (raw vs HTML-encoded) decides exploitability.
 PROBE_METACHARS = '<>"\''
 _WINDOW = 24  # chars read after the marker to inspect which metachars survived
+
+# HTML-context XSS analysis is only meaningful for responses a browser parses as
+# markup. A reflection in text/plain or application/json is not executable XSS.
+_HTML_CONTENT_TYPES = frozenset({"text/html", "application/xhtml+xml"})
+
+
+def _is_html_response(resp: HttpResponse) -> bool:
+    """True only when the response declares an HTML content type.
+
+    The context classifier and ``assess`` reason about HTML (tags, attributes,
+    ``<script>`` …). In a non-HTML response a surviving ``<`` cannot inject an
+    element, so a reflection there is not an HTML-context finding. Gating on the
+    declared Content-Type stops those false positives.
+    """
+    media_type = resp.headers.get("content-type", "").split(";", 1)[0].strip().lower()
+    return media_type in _HTML_CONTENT_TYPES
 
 
 class Context:
@@ -192,7 +211,7 @@ class XssModule(BaseModule):
             return []
 
         findings: list[Finding] = []
-        reflected = self._best(resp.text, marker)
+        reflected = self._best(resp.text, marker) if _is_html_response(resp) else None
         if reflected is not None:
             idx, context, assessment = reflected
             findings.append(self._finding(
@@ -235,6 +254,8 @@ class XssModule(BaseModule):
         try:
             resp = self.client.get(view_url)
         except RequestFailed:
+            return None
+        if not _is_html_response(resp):
             return None
         best = self._best(resp.text, marker)
         if best is None:
