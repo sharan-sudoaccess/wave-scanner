@@ -50,10 +50,91 @@ caveat above for exactly what this does and does not prove.
 
 All confirmed findings carry a confidence ≥ 0.90; WAVE marks anything below 0.70
 as *needs manual review* rather than asserting it. The regression suite
-(`pytest`, 122 tests) exercises the same vulnerable/safe pairs plus the specific
+(`pytest`, 129 tests) exercises the same vulnerable/safe pairs plus the specific
 v1 false-positive traps (a plain HTTP 200 is never an IDOR; an HTML-encoded
 reflection is never XSS; an echoed `sleep` that never delays is never command
 injection).
+
+## Hidden-parameter discovery (`paramfinder`)
+
+**Date:** 2026-12-13  ·  **WAVE commit:** `60af384`  ·  **Python:** 3.12.3
+
+`paramfinder` is a discovery *utility*, not a detection module, so it is measured
+separately. The run below is a **real `wave-scanner` CLI run** against a local lab
+with two endpoints: `/api`, which quietly accepts two undocumented parameters, and
+`/status`, which ignores every parameter. The lab source is given below so the run
+can be repeated.
+
+| Endpoint | Hidden parameter | Signal | WAVE result | Confidence | Status |
+|----------|------------------|--------|-------------|-----------|--------|
+| `/api` | `callback` | value reflected in the response | ✅ found (`reflected-parameter`) | 0.85 | confirmed |
+| `/api` | `debug` | changes the response body; value **not** reflected | ✅ found (`behavioral-parameter`) | 0.65 | needs manual review |
+| `/status` | — (ignores every parameter) | — | ✅ nothing reported | — | no false positive |
+
+Exact evidence, copied from the JSON report WAVE produced:
+
+> Hidden parameter 'callback' is not in the original request, but when supplied in
+> the query string its value is reflected in the response (token 'wvp0b2f19c7e8'
+> echoed back) — a candidate injection sink worth testing with the xss/sqli modules.
+
+> Hidden parameter 'debug' is not in the original request, but supplying it in the
+> query string changes the response (response length 12 -> 828 bytes) consistently
+> across two different values, while random control parameters did not — the app
+> processes this parameter.
+
+The reflected parameter is asserted (0.85); the body-only behavioral parameter is
+deliberately reported as *needs manual review* (0.65 < 0.70), not asserted as
+certain. The safe endpoint — and the random control parameters `paramfinder` sends
+to calibrate its noise band — produced **no findings**, so a parameter is reported
+only on observed proof, never guessed. This mirrors the 7 `paramfinder` unit tests
+(`tests/test_paramfinder.py`): reflected, behavioral length/status, dynamic-page
+survival, zero-false-positive, and existing-parameter skipping.
+
+### Reproduce this run
+
+Save as `lab.py`, run `python3 lab.py`, note the printed port, then scan both paths:
+
+```python
+# lab.py — a local labeled target for paramfinder (standard library only)
+import http.server
+from urllib.parse import urlsplit, parse_qs
+
+class H(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    def log_message(self, *a): pass
+    def do_GET(self):
+        p = urlsplit(self.path); q = parse_qs(p.query, keep_blank_values=True)
+        if p.path == "/api":
+            body = '{"items":[]}'
+            cb = q.get("callback", [""])[0]
+            if cb:
+                body = '/**/%s({"items":[]})' % cb           # reflects the value
+            if q.get("debug", [""])[0]:
+                body += " <!-- DEBUG " + "x" * 800 + " -->"  # changes the body only
+        elif p.path == "/status":
+            body = '{"status":"ok"}'                         # ignores all params
+        else:
+            self.send_error(404); return
+        b = body.encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers(); self.wfile.write(b)
+
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+print("lab on http://127.0.0.1:%d" % srv.server_address[1], flush=True)
+srv.serve_forever()
+```
+
+```bash
+# vulnerable endpoint -> finds callback (reflected) and debug (behavioral)
+wave-scanner scan -t "http://127.0.0.1:PORT/api" \
+  --scope 127.0.0.1 --allow-private --i-have-authorization -m paramfinder
+
+# safe endpoint -> no findings (no false positive)
+wave-scanner scan -t "http://127.0.0.1:PORT/status" \
+  --scope 127.0.0.1 --allow-private --i-have-authorization -m paramfinder
+```
 
 ## Reproducing against PortSwigger Web Security Academy
 
